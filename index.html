@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPH-II</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+h1 {color: #1a237e; margin-bottom: 20px;}
+#quiz-box {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  max-width: 700px;
+  width: 100%;
+  transition: background-color 0.3s ease;
+}
+#statement {font-size: 1.2em;margin-bottom:30px;color:#333;}
+.btn {font-size:1.1em;padding:12px 25px;margin:10px;border:none;border-radius:8px;cursor:pointer;transition:0.3s;}
+.true {background-color:#4CAF50;color:white;}
+.false {background-color:#e53935;color:white;}
+.btn:hover {transform:scale(1.05);opacity:0.9;}
+#progress {margin-top:10px;font-weight:bold;color:#444;}
+#feedback {font-weight:bold;margin-top:10px;color:#000;}
+#result {display:none;}
+#restart-btn,#retry-btn {background-color:#1e88e5;color:white;margin-top:20px;}
+@media (max-width:600px){
+  #quiz-box{padding:15px;}
+  .btn{width:90%;}
+}
+</style>
+</head>
+<body>
+<h1>OPH-II</h1>
+<div id="quiz-box">
+  <div id="statement"></div>
+  <button class="btn true" onclick="answer(true)">Pravda</button>
+  <button class="btn false" onclick="answer(false)">Nepravda</button>
+  <div id="feedback"></div>
+  <div id="progress"></div>
+  <div id="result">
+    <h2>Výsledok</h2>
+    <p id="score"></p>
+    <p id="comment"></p>
+    <button class="btn" id="restart-btn" onclick="startQuiz()">Začať odznova</button>
+    <button class="btn" id="retry-btn" onclick="retryWrong()">Opakovať nesprávne</button>
+  </div>
+</div>
+
+<script>
+const statements = [
+{text:"Zmluva o výstavbe sa uzatvára medzi doterajšími vlastníkmi bytov a stavebníkmi.",correct:true},
+{text:"Pri odplatnom postúpení pohľadávky postupca zodpovedá, ak sa postúpenec nestal namiesto postupcu veriteľom pohľadávky s dohodnutým obsahom.",correct:true},
+{text:"Ak má dlžník splniť svoj dlh viacerým veriteľom a ide o nedeliteľné plnenie, môže každý z veriteľov požadovať celé plnenie.",correct:true},
+{text:"Predmetom držby môže byť výlučne iba vec.",correct:false},
+{text:"Vecné bremeno môže pôsobiť in personam alebo in rem.",correct:true},
+{text:"Zmena môže nastať iba v subjektoch a obsahu záväzkového vzťahu.",correct:true},
+{text:"K určitému plneniu môže vzniknúť viac zabezpečovacích prevodov, pre poradie je rozhodujúci zápis v centrálnom registri.",correct:false},
+{text:"K pohľadávke nie je možné zriadiť záložné právo.",correct:false},
+{text:"Poukážka slúži ako prostriedok na zaplatenie dlhu.",correct:true},
+{text:"Poukázanec musí poukážku prijať, inak nevzniká priamy nárok.",correct:true},
+{text:"Nadobúdateľ bytu musí v zmluve pristúpiť k zmluve o spoločenstve vlastníkov a k zmluve o výkone správy.",correct:false},
+{text:"Zádržné právo plní zabezpečovaciu a uhradzovaciu funkciu.",correct:false},
+{text:"Porušenie predkupného práva spôsobuje absolútnu neplatnosť.",correct:false},
+{text:"Originárnym spôsobom nadobudnutia vlastníckeho práva je nadobudnutie zámenou.",correct:false},
+{text:"Neoprávnená stavba je stavba postavená bez stavebného povolenia.",correct:false},
+{text:"Na rozhodnutie spoluvlastníkov o spoločnej veci s rovnakými podielmi treba súhlas aspoň 2 spoluvlastníkov.",correct:false},
+{text:"Voči oprávnenému držiteľovi nemôže vlastník uplatňovať právo na vydanie úžitkov.",correct:false},
+{text:"Dohoda o zrážkach zo mzdy môže byť súčasťou spotrebiteľskej zmluvy o úvere, bez vplyvu na platnosť.",correct:false},
+{text:"Omeškanie veriteľa spôsobuje zmenu v obsahu záväzku.",correct:true},
+{text:"Pri pristúpení k záväzku na základe dohody s veriteľom sú obaja dlžníci zaviazaní spoločne a nerozdielne.",correct:true},
+{text:"Obligačné právo je upravené výlučne v OZ.",correct:false},
+{text:"Záložné právo sa vzťahuje aj na príslušenstvo veci.",correct:true},
+{text:"Odstúpiť od zmluvy možno len v prípadoch ustanovených zákonom.",correct:false},
+{text:"Odstúpenie od zmluvy nemôže byť dohodnuté ako sankcia.",correct:false},
+{text:"Vzájomné záväzky sú iba tie, u ktorých je dohodnutá podmienenosť.",correct:true},
+{text:"Dlžník je v omeškaní, ak svoj dlh nesplní riadne a včas.",correct:true},
+{text:"Vlastník bytu nemá zákonnú povinnosť zúčastňovať sa na správe domu.",correct:false},
+{text:"Záväzok ručiteľa je subsidiárny, záväzok dlžníka sekundárny.",correct:false},
+{text:"Pasívna solidarita nastáva, ak je viac dlžníkov.",correct:true},
+{text:"Spoluvlastníkom môže byť FO aj PO.",correct:true},
+{text:"Ak niekto dobromyseľne spracuje cudziu vec, vlastníkom sa stane podľa hodnoty materiálu výlučne.",correct:false},
+{text:"Ak niekto dobromyseľne spracuje cudziu vec, vlastníkom sa stane podľa aj hodnoty materiálu.",correct:true},
+{text:"Započítanie možno urobiť jednostranne aj dohodou.",correct:true},
+{text:"Premlčanie je v OZ upravené osobitne pre každý prípad.",correct:false},
+{text:"Po zániku zabezpečenej pohľadávky zaniká aj záložné právo.",correct:true},
+{text:"Pri prevode vlastníctva k nebytovým priestorom nájomcovi účinky nastávajú dňom doručenia návrhu.",correct:false},
+{text:"Pri nadobúdaní hnuteľnej veci vlastníctvo vzniká len prevzatím.",correct:false},
+{text:"Postúpením pohľadávky dochádza k zmene na strane dlžníka.",correct:false},
+{text:"OZ upravuje lehoty podľa dní, týždňov, mesiacov a rokov.",correct:true},
+{text:"Vyvlastnenie je možné aj ak existuje iný spôsob ochrany verejného záujmu.",correct:false},
+{text:"Na správu domu možno zriadiť spoločenstvo, uzavrieť zmluvu o správe alebo oboje.",correct:false},
+{text:"Zánik zabezpečenia nemusí byť totožný so zánikom hlavného vzťahu.",correct:false},
+{text:"Záväzkové právo nie je upravené len v OZ, ObZ sa použije len medzi podnikateľmi.",correct:false},
+{text:"Záložné právo možno zriadiť aj na inú majetkovú hodnotu.",correct:true},
+{text:"Ak je viac dlžníkov, veriteľ nie je vždy oprávnený požadovať od hociktorého.",correct:false},
+{text:"Uznanie premlčaného dlhu je neplatné.",correct:false},
+{text:"Rozsah ručiteľského záväzku nemusí byť rovnaký ako hlavný záväzok.",correct:true},
+{text:"Zamestnávateľ, u ktorého si veriteľ uplatní zrážky, nemôže napadnúť dohodu o zrážkach.",correct:true},
+{text:"Záložné právo plní výlučne zabezpečovaciu funkciu.",correct:false},
+{text:"Ak nie je určené inak, podiely spoluvlastníkov sú rovnaké.",correct:true},
+{text:"Zmluva v prospech tretej osoby zaväzuje aj túto osobu.",correct:false},
+{text:"Vecné bremeno zaniká aj priamo zo zákona.",correct:true},
+{text:"Premlčanie bezdôvodného obohatenia začína dňom, keď k nemu došlo.",correct:false},
+{text:"GDPR zavádza právo byť zabudnutý.",correct:true},
+{text:"Dohoda o správe majetku manželov musí byť písomná jednoduchou formou.",correct:false},
+{text:"Predmetom záväzku môže byť aj povinnosť nekonať.",correct:true},
+{text:"Záložné právo vzniká len zápisom do registra.",correct:false},
+{text:"Pri prevode spoluvlastníckeho podielu musí byť vždy ponúknutý ostatným.",correct:false},
+{text:"O návrhu na vklad musí byť rozhodnuté do 15 dní.",correct:false},
+{text:"Spoločnými zariadeniami domu sú výťahy, práčovne, kotolne, prípojky.",correct:true},
+{text:"Práva z prepravy sa premlčujú za rok, okrem škody pri preprave osôb.",correct:true},
+{text:"Započítanie nie je nikdy prípustné proti náhrade škody na zdraví.",correct:false},
+{text:"Kto preberá dlh bez súhlasu veriteľa, nastupuje na miesto dlžníka.",correct:false},
+{text:"Záložné právo prechádza pri prevode zabezpečenej pohľadávky na nadobúdateľa.",correct:true},
+{text:"Postupca ručí do výšky odplaty s úrokmi len keď sa zaviaže, zaniká ak sa nevymáha.",correct:true},
+{text:"Záložným právom možno zabezpečiť peňažnú aj nepeňažnú pohľadávku určiteľnej hodnoty.",correct:true},
+{text:"Vecné bremeno zanikne najneskôr smrťou alebo zánikom oprávnenej osoby.",correct:true},
+{text:"Ak posledný deň lehoty je sviatok, predlžuje sa na najbližší pracovný deň.",correct:true},
+{text:"Detentorom je ten, kto nakladá s vecou ako s vlastnou.",correct:false},
+{text:"Vecné bremeno sa premlčí, ak sa tri roky nevykonávalo.",correct:false},
+{text:"Ak vznikne hrubý nepomer medzi bremenom a výhodou, súd môže rozhodnúť o obmedzení.",correct:true},
+{text:"Zádržné právo nemá ten, komu bolo uložené naložiť s vecou nezlučiteľne s výkonom práva.",correct:true},
+{text:"Na použitie majetku v BSM potrebuje podnikateľ súhlas manžela.",correct:true},
+{text:"Práva k vecným bremenám sú spojené s vlastníctvom nehnuteľnosti alebo konkrétnou osobou.",correct:true},
+{text:"OZ obsahuje uzavretý výpočet neprijateľných podmienok.",correct:false},
+{text:"Zo spoločnej veci sú oprávnení a povinní všetci solidárne.",correct:true},
+{text:"Záložné právo k pohľadávke sa vzťahuje aj na úroky a príslušenstvo.",correct:true},
+{text:"Ručiteľ, ktorý dlh splnil, nemá právo náhrady od dlžníka.",correct:false},
+{text:"Každý z manželov môže požadovať úhradu, čo vynaložil na spoločný majetok, a nahradiť, čo sa vynaložilo na jeho iný majetok.",correct:true},
+{text:"Vlastníctvo k bytom a nebytovým priestorom je upravené v OZ.",correct:false},
+{text:"Neplatí, že držať možno veci alebo práva umožňujúce opätovný výkon.",correct:false},
+{text:"Neoprávnený držiteľ si nemôže odpočítať náklady na údržbu.",correct:false},
+{text:"K zániku vecného bremena zmluvou je potrebný vklad do katastra.",correct:true},
+{text:"Podiely spoluvlastníkov sú vždy rovnaké.",correct:false},
+{text:"Vlastníctvo možno nadobudnúť len zmluvou alebo dedením.",correct:false},
+{text:"Veriteľ nenadobúda právo na zrážky okamihom predloženia dohody platiteľovi mzdy.",correct:false},
+{text:"Lehota podľa dní sa začína dňom udalosti.",correct:false},
+{text:"Premlčanie znamená, že súd právo neprizná.",correct:false},
+{text:"Manželia sa nemôžu dohodnúť, že BSM vznikne ku dňu zániku manželstva.",correct:false},
+{text:"Omyl o sporných skutočnostiach nespôsobuje neplatnosť dohody o urovnaní.",correct:true},
+{text:"Spoluvlastníctvo je len podielové alebo bezpodielové, BSM len medzi manželmi.",correct:true},
+{text:"Vlastníctvo bytov a NP sa nadobúda len zmluvou o prevode, výstavbe, vstavbe alebo nadstavbe.",correct:false},
+{text:"Podiel vyjadruje mieru účasti manželov na právach a povinnostiach k spoločnej veci.",correct:false},
+{text:"Ak nedôjde k dohode, súd vždy zruší spoluvlastníctvo; nezrušiť nemôže.",correct:false},
+{text:"Práva a povinnosti zo zmluvy o prevode neprechádzajú automaticky na právneho nástupcu.",correct:false},
+{text:"Pri poistnom plnení začína premlčanie rok po udalosti, trvá tri roky.",correct:true},
+{text:"Prebytok z predaja zálohu pripadá štátu.",correct:false},
+{text:"Ak niekto zriadi stavbu na cudzom pozemku bez práva, súd môže nariadiť jej odstránenie.",correct:true},
+{text:"Pristúpenie k záväzku spôsobuje zmenu na strane veriteľa.",correct:false},
+{text:"OZ ustanovuje, ktoré veci môžu byť iba vo vlastníctve štátu alebo určitých PO.",correct:false}
+];
+
+let currentIndex=0;
+let correctAnswers=0;
+let wrongOnes=[];
+let quizOrder=[];
+
+function shuffle(array){for(let i=array.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[array[i],array[j]]=[array[j],array[i]];}return array;}
+
+function startQuiz(retry=false){
+ document.getElementById("result").style.display="none";
+ document.querySelector(".true").style.display="";
+ document.querySelector(".false").style.display="";
+ document.getElementById("feedback").innerText="";
+ document.getElementById("quiz-box").style.backgroundColor="white";
+ correctAnswers=0;currentIndex=0;if(!retry)wrongOnes=[];
+ quizOrder=shuffle([...Array(statements.length).keys()]);
+ loadStatement();
+}
+
+function loadStatement(){
+ if(currentIndex<quizOrder.length){
+  let s=statements[quizOrder[currentIndex]];
+  document.getElementById("statement").innerText=s.text;
+  document.getElementById("progress").innerText=`Otázka ${currentIndex+1}/${quizOrder.length} | Správne: ${correctAnswers}`;
+ }else showResult();
+}
+
+function answer(choice){
+ let s=statements[quizOrder[currentIndex]];
+ let fb=document.getElementById("feedback");
+ let box=document.getElementById("quiz-box");
+ if(s.correct===choice){correctAnswers++;fb.innerText="✅ Správne!";box.style.backgroundColor="#c8e6c9";}
+ else{fb.innerText="❌ Nesprávne!";box.style.backgroundColor="#ffcdd2";wrongOnes.push(s);}
+ document.getElementById("progress").innerText=`Otázka ${currentIndex+1}/${quizOrder.length} | Správne: ${correctAnswers}`;
+ setTimeout(()=>{fb.innerText="";box.style.backgroundColor="white";currentIndex++;loadStatement();},1000);
+}
+
+function showResult(){
+ const total=quizOrder.length;const percent=Math.round((correctAnswers/total)*100);
+ let comment="";
+ if(percent<50)comment="Ešte to nevieš, musíš si to zopakovať, aby si bol pripravený na test.";
+ else if(percent<=60)comment="Už vieš základ, ale na test to nie je dostatočné.";
+ else if(percent<=74)comment="Ešte si to zopakuj.";
+ else if(percent<=89)comment="Už sa nemusíš báť, test už nejako napíšeš.";
+ else comment="Výborne, si šikovný, pekne si sa tomu povenoval!";
+ document.querySelector(".true").style.display="none";
+ document.querySelector(".false").style.display="none";
+ document.getElementById("statement").innerText="Kvíz je ukončený.";
+ document.getElementById("progress").innerText="";
+ document.getElementById("result").style.display="block";
+ document.getElementById("score").innerText=`Správne: ${correctAnswers} z ${total} (${percent}%)`;
+ document.getElementById("comment").innerText=comment;
+ document.getElementById("retry-btn").style.display=wrongOnes.length?"inline-block":"none";
+}
+function retryWrong(){
+ if(wrongOnes.length===0)return;
+ const temp=[...wrongOnes];
+ statements.length=0;statements.push(...temp);
+ startQuiz(true);
+}
+startQuiz();
+</script>
+</body>
+</html>
